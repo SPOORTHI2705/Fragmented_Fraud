@@ -30,7 +30,24 @@ export default function UserDashboard() {
             setProfile(prof);
 
             // Fetch Account
-            const { data: acc } = await supabase.from('accounts').select('*').eq('user_id', userId).single();
+            let { data: acc } = await supabase.from('accounts').select('*').eq('user_id', userId).single();
+
+            // Auto-Initialize if account is missing
+            if (!acc) {
+                console.log('Account missing, initializing...');
+                const newAccNo = 'SAL' + Math.floor(1000000000 + Math.random() * 9000000000).toString();
+                const { data: newAcc, error } = await supabase.from('accounts').insert({
+                    user_id: userId,
+                    account_number: newAccNo,
+                    owner_name: prof?.full_name || session.user.email || 'User',
+                    balance: 100000,
+                    risk_score: 0,
+                    is_frozen: false
+                }).select('*').single();
+
+                if (!error) acc = newAcc;
+            }
+
             setAccount(acc);
 
             if (acc) {

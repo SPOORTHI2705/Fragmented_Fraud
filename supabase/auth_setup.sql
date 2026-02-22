@@ -55,10 +55,11 @@ BEGIN
   );
   
   -- Create bank account with welcome bonus
-  INSERT INTO public.accounts (user_id, account_number, balance, risk_score, account_type, kyc_verified)
+  INSERT INTO public.accounts (user_id, account_number, owner_name, balance, risk_score, account_type, kyc_verified)
   VALUES (
     NEW.id,
     new_account_number,
+    COALESCE(NEW.raw_user_meta_data->>'full_name', split_part(NEW.email, '@', 1)),
     100000, -- ₹1,00,000 welcome bonus
     0,
     'SAVINGS',

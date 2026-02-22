@@ -58,8 +58,29 @@ export default function RegisterPage() {
             }
 
             // Note: The database trigger handle_new_user() will automatically 
-            // create the profile and bank account. Manual insertion here is 
-            // no longer strictly necessary but kept as failsafe or for immediate feedback.
+            // create the profile and bank account. However, we'll keep a failsafe
+            // check here if possible or ensure the trigger is mentioned to the user.
+
+            // Failsafe: Try to manually create the account if the trigger hasn't been set up
+            const userId = authData.user.id;
+            const accountNumber = generateAccountNumber();
+
+            // We wait a tiny bit to let the trigger work
+            await new Promise(resolve => setTimeout(resolve, 800));
+
+            const { data: existingAcc } = await supabase.from('accounts').select('id').eq('user_id', userId).single();
+
+            if (!existingAcc) {
+                console.log('Trigger didn\'t create account, running failsafe...');
+                await supabase.from('accounts').insert({
+                    user_id: userId,
+                    account_number: accountNumber,
+                    owner_name: formData.fullName,
+                    balance: 100000,
+                    risk_score: 0,
+                    is_frozen: false
+                });
+            }
 
             setSuccess(true);
             setLoading(false);
