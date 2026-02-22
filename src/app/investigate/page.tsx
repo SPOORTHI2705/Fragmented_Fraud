@@ -5,8 +5,17 @@ import { InvestigatorChat } from "@/components/fraud/InvestigatorChat";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Search, Loader2 } from "lucide-react";
 import { getRealFraudData } from '@/app/actions';
+import { RoleGuard } from '@/components/auth/RoleGuard';
 
 export default function InvestigationPage() {
+    return (
+        <RoleGuard allowedRoles={['ADMIN', 'EMPLOYEE']}>
+            <InvestigationContent />
+        </RoleGuard>
+    );
+}
+
+function InvestigationContent() {
     const [data, setData] = useState<any>(null);
     const [loading, setLoading] = useState(true);
 

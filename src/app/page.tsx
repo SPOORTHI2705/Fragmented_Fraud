@@ -8,8 +8,17 @@ import { TimelineReplay } from "@/components/fraud/TimelineReplay";
 import { getRealFraudData } from "@/app/actions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Activity, ShieldCheck, Users, Zap, TrendingUp, Cpu, Wifi, RefreshCw, AlertCircle } from "lucide-react";
+import { RoleGuard } from '@/components/auth/RoleGuard';
 
 export default function Home() {
+  return (
+    <RoleGuard allowedRoles={['ADMIN', 'EMPLOYEE']}>
+      <DashboardContent />
+    </RoleGuard>
+  );
+}
+
+function DashboardContent() {
   const [data, setData] = useState<any>({
     graphElements: [],
     alerts: [],

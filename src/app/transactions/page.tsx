@@ -4,8 +4,17 @@ import React, { useState, useEffect } from 'react';
 import { getRealFraudData } from '@/app/actions';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Search, Info, MapPin, Monitor, Smartphone, Globe, Hash } from 'lucide-react';
+import { RoleGuard } from '@/components/auth/RoleGuard';
 
 export default function TransactionsPage() {
+    return (
+        <RoleGuard allowedRoles={['ADMIN', 'EMPLOYEE']}>
+            <TransactionsContent />
+        </RoleGuard>
+    );
+}
+
+function TransactionsContent() {
     const [transactions, setTransactions] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');

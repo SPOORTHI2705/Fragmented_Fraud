@@ -6,8 +6,17 @@ import { getRealFraudData } from "@/app/actions";
 import { Card } from "@/components/ui/card";
 import { RefreshCw, Wifi, WifiOff } from "lucide-react";
 import { supabase } from '@/lib/supabase';
+import { RoleGuard } from '@/components/auth/RoleGuard';
 
 export default function NetworkPage() {
+    return (
+        <RoleGuard allowedRoles={['ADMIN', 'EMPLOYEE']}>
+            <NetworkContent />
+        </RoleGuard>
+    );
+}
+
+function NetworkContent() {
     const [data, setData] = useState<any>({ graphElements: [] });
     const [loading, setLoading] = useState(true);
     const [liveMode, setLiveMode] = useState(true);

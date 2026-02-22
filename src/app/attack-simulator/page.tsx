@@ -6,8 +6,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createAttackTransaction } from '../actions';
 import { Loader2, AlertCircle, ShieldAlert } from 'lucide-react';
+import { RoleGuard } from '@/components/auth/RoleGuard';
 
 export default function AttackSimulator() {
+    return (
+        <RoleGuard allowedRoles={['ADMIN', 'EMPLOYEE']}>
+            <SimulatorContent />
+        </RoleGuard>
+    );
+}
+
+function SimulatorContent() {
     const [loading, setLoading] = useState(false);
     const [status, setStatus] = useState<'idle' | 'success' | 'detected'>('idle');
     const [formData, setFormData] = useState({

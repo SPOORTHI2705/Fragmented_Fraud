@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { FileText, Download, Share2, Shield, Plus, Loader2, CheckCircle, Clock, AlertTriangle, Eye, X } from "lucide-react";
 import { generateFraudReport, generateCaseId } from '@/lib/pdf-generator';
 import { getRealFraudData } from '@/app/actions';
+import { RoleGuard } from '@/components/auth/RoleGuard';
 
 interface Report {
     id: string;

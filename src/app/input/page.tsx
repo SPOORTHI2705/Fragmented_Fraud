@@ -17,6 +17,7 @@ import {
     IndianRupee
 } from 'lucide-react';
 import { processManualTransactionCheck } from '@/app/actions';
+import { RoleGuard } from '@/components/auth/RoleGuard';
 
 interface CheckResult {
     status: 'FRAUD' | 'SAFE';
