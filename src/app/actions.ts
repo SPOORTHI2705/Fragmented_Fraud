@@ -37,6 +37,22 @@ export async function logAuditAction(userId: string | null, action: string, reso
     }
 }
 
+export async function getUserRole(userId: string) {
+    try {
+        const { data, error } = await supabase
+            .from('profiles')
+            .select('role')
+            .eq('id', userId)
+            .single();
+
+        if (error) throw error;
+        return data?.role || 'USER';
+    } catch (e) {
+        console.error('Error fetching user role:', e);
+        return 'USER';
+    }
+}
+
 function maskAccountNumber(acc: string) {
     if (!acc || acc.length < 4) return '****';
     return `*******${acc.substring(acc.length - 4)}`;
@@ -128,7 +144,7 @@ export async function getRealFraudData(requesterId?: string, forceUnmask: boolea
 
     transactions.forEach(tx => {
         [tx.from_account_id, tx.to_account_id].forEach(accId => {
-            if (!processedNodes.has(accId)) {
+            if (accId && !processedNodes.has(accId)) {
                 // Identity Sharing Metrics
                 let maxDeviceReuse = 0;
                 deviceMap.forEach(users => { if (users.has(accId)) maxDeviceReuse = Math.max(maxDeviceReuse, users.size); });
@@ -310,7 +326,12 @@ export async function getRealFraudData(requesterId?: string, forceUnmask: boolea
             inDegree: maxInDegreeVal,
             severity: maxInDegreeVal >= 3 ? 'CRITICAL' : 'MODERATE',
             is_frozen: accountByNumber.get(topHackerNodeId)?.is_frozen || false
-        } : null
+        } : null,
+        statsExtended: {
+            totalChecked: transactions.length,
+            fraudDetected: transactions.filter(t => t.is_flagged).length,
+            safeTransactions: transactions.filter(t => !t.is_flagged).length
+        }
     };
 }
 // ============================================
@@ -842,4 +863,112 @@ export async function unfreezeAccount(accountId: string, requesterId?: string) {
     } as any);
 
     return { success: true, message: `Account ${accountId} has been unfrozen.` };
+}
+
+// 🛡️ MANUAL TRANSACTION CHECK & STORAGE
+export async function processManualTransactionCheck(data: {
+    amount: number,
+    location: string,
+    timestamp: string,
+    merchantType: string,
+    deviceType: string,
+    fromAccount: string,
+    toAccount: string
+}) {
+    console.log('🔍 [MANUAL] processManualTransactionCheck started');
+    try {
+        // 1. Resolve accounts (from_account_number and to_account_number)
+        const { data: accounts } = await supabase
+            .from('accounts')
+            .select('id, account_number')
+            .in('account_number', [data.fromAccount, data.toAccount]);
+
+        let fromId = accounts?.find(a => a.account_number === data.fromAccount)?.id;
+        let toId = accounts?.find(a => a.account_number === data.toAccount)?.id;
+
+        // Auto-create accounts if they don't exist
+        if (!fromId) {
+            const { data: newAcc } = await supabase.from('accounts').insert({
+                account_number: data.fromAccount,
+                owner_name: `User ${data.fromAccount.slice(-4)}`,
+                balance: 5000
+            }).select('id').single();
+            fromId = newAcc?.id;
+        }
+
+        if (!toId) {
+            const { data: newAcc } = await supabase.from('accounts').insert({
+                account_number: data.toAccount,
+                owner_name: `User ${data.toAccount.slice(-4)}`,
+                balance: 5000
+            }).select('id').single();
+            toId = newAcc?.id;
+        }
+
+        // 2. Perform Fraud Detection Logic
+        let riskScore = 0;
+        let reason = "Normal Activity";
+        let status = "SAFE";
+
+        if (data.amount > 50000) {
+            riskScore = 85;
+            reason = "High amount detected (>₹50k)";
+            status = "FRAUD";
+        } else if (data.amount >= 9000 && data.amount <= 9999) {
+            riskScore = 75;
+            reason = "Structuring Pattern (just below 10k)";
+            status = "FRAUD";
+        }
+
+        if (data.location.toLowerCase().includes('proxy') || data.location.toLowerCase().includes('vpn')) {
+            riskScore += 20;
+            reason += " + unusual location/network";
+            status = "FRAUD";
+        }
+
+        if (data.deviceType.toLowerCase() === 'headless' || data.deviceType.toLowerCase().includes('unknown')) {
+            riskScore += 15;
+            reason += " + suspicious device signature";
+            status = "FRAUD";
+        }
+
+        riskScore = Math.min(100, riskScore);
+
+        // 3. Store in Supabase
+        const txId = uuidv4();
+        await supabase.from('transactions').insert({
+            id: txId,
+            from_account_id: fromId,
+            to_account_id: toId,
+            amount: data.amount,
+            location_city: data.location,
+            timestamp: data.timestamp,
+            merchant_type: data.merchantType,
+            device_type: data.deviceType,
+            is_flagged: status === "FRAUD"
+        });
+
+        if (status === "FRAUD") {
+            await supabase.from('fraud_alerts').insert({
+                transaction_id: txId,
+                risk_level: riskScore >= 80 ? 'CRITICAL' : 'HIGH',
+                alert_type: 'MANUAL_INSPECTION',
+                detect_reason: reason,
+                risk_score_percent: riskScore
+            });
+        }
+
+        return {
+            success: true,
+            result: {
+                status,
+                riskScore,
+                reason
+            }
+        };
+
+    } catch (e) {
+        console.error('❌ Error in processManualTransactionCheck:', e);
+        return { success: false, error: String(e) };
+    }
 }

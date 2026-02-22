@@ -7,16 +7,18 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 
 const routes = [
-    { name: 'Dashboard', path: '/', icon: LayoutDashboard },
-    { name: 'Transactions', path: '/transactions', icon: FileText },
-    { name: 'Network Graph', path: '/network', icon: Share2 },
-    { name: 'Reports', path: '/reports', icon: FileText },
-    { name: 'Investigation', path: '/investigate', icon: Search },
-    { name: 'Simulator', path: '/attack-simulator', icon: Database },
+    { name: 'Fraud Dashboard', path: '/', icon: LayoutDashboard, roles: ['ADMIN', 'EMPLOYEE'] },
+    { name: 'Transactions', path: '/transactions', icon: FileText, roles: ['ADMIN', 'EMPLOYEE'] },
+    { name: 'Network Graph', path: '/network', icon: Share2, roles: ['ADMIN', 'EMPLOYEE'] },
+    { name: 'Reports', path: '/reports', icon: FileText, roles: ['ADMIN', 'EMPLOYEE'] },
+    { name: 'Investigation', path: '/investigate', icon: Search, roles: ['ADMIN', 'EMPLOYEE'] },
+    { name: 'Simulator', path: '/attack-simulator', icon: Database, roles: ['ADMIN'] },
 ];
 
-export function Sidebar() {
+export function Sidebar({ role }: { role: string }) {
     const pathname = usePathname();
+
+    const filteredRoutes = routes.filter(route => route.roles.includes(role));
 
     return (
         <div className="h-screen w-64 border-r border-slate-800 bg-slate-950/80 backdrop-blur-xl flex flex-col fixed left-0 top-0 z-50">
@@ -27,7 +29,7 @@ export function Sidebar() {
                 </div>
 
                 <div className="space-y-2">
-                    {routes.map((route) => {
+                    {filteredRoutes.map((route) => {
                         const Icon = route.icon;
                         const isActive = pathname === route.path;
 

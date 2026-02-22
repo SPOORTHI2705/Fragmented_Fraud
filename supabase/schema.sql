@@ -34,6 +34,8 @@ create table transactions (
   merchant_category text,
   transaction_type text default 'TRANSFER', -- TRANSFER, DEPOSIT, WITHDRAWAL, PAYMENT
   channel text default 'ONLINE', -- ONLINE, MOBILE, BRANCH, ATM
+  merchant_type text, -- RETAIL, ONLINE_SERVICES, GAMING, etc.
+  device_type text, -- MOBILE, DESKTOP, TABLET
   session_id text, -- Session tracking for velocity detection
   is_flagged boolean default false
 );
@@ -46,6 +48,7 @@ create table fraud_alerts (
   risk_level text check (risk_level in ('LOW', 'MEDIUM', 'HIGH', 'CRITICAL')),
   alert_type text, -- STRUCTURING, VELOCITY, GEO_ANOMALY, IP_COLLISION, MULE_NETWORK
   detect_reason text,
+  risk_score_percent float default 0.0,
   linked_accounts text[], -- Array of linked account IDs
   status text default 'NEW', -- NEW, INVESTIGATING, CLOSED, FALSE_POSITIVE
   assigned_to text,

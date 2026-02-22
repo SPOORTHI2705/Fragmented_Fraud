@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import Link from 'next/link';
 import { ShieldCheck, Mail, Lock, AlertCircle, LogIn } from 'lucide-react';
+import { getUserRole } from '@/app/actions';
 
 export default function LoginPage() {
     const router = useRouter();
@@ -20,7 +21,12 @@ export default function LoginPage() {
         const checkSession = async () => {
             const { data: { session } } = await supabase.auth.getSession();
             if (session) {
-                router.push('/user/dashboard');
+                const role = await getUserRole(session.user.id);
+                if (role === 'ADMIN' || role === 'EMPLOYEE') {
+                    router.push('/');
+                } else {
+                    router.push('/user/dashboard');
+                }
             }
         };
         checkSession();
@@ -44,8 +50,12 @@ export default function LoginPage() {
             }
 
             if (data.session) {
-                // Successful login - redirect to dashboard
-                router.push('/user/dashboard');
+                const role = await getUserRole(data.session.user.id);
+                if (role === 'ADMIN' || role === 'EMPLOYEE') {
+                    router.push('/');
+                } else {
+                    router.push('/user/dashboard');
+                }
             }
         } catch (err: any) {
             setError(err.message || 'Login failed. Please try again.');
@@ -68,37 +78,41 @@ export default function LoginPage() {
                 </div>
 
                 {/* Login Card */}
-                <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700 rounded-2xl p-8 shadow-2xl">
-                    <h2 className="text-xl font-semibold text-white mb-6 flex items-center gap-2">
-                        <LogIn size={20} />
-                        Sign In
+                <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-3xl p-6 md:p-8 shadow-2xl relative overflow-hidden">
+                    <div className="absolute top-0 right-0 p-2">
+                        <span className="text-[10px] font-black text-cyan-500/50 uppercase tracking-tighter">Mobile Secure v2.0</span>
+                    </div>
+
+                    <h2 className="text-xl font-bold text-white mb-6 flex items-center gap-2">
+                        <LogIn size={20} className="text-cyan-400" />
+                        Account Sign In
                     </h2>
 
-                    <form onSubmit={handleLogin} className="space-y-4">
-                        <div>
-                            <label className="text-sm text-slate-400 block mb-1">Email</label>
+                    <form onSubmit={handleLogin} className="space-y-5">
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-bold text-slate-500 uppercase ml-1">Email Address</label>
                             <div className="relative">
-                                <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500" size={18} />
+                                <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-500" size={18} />
                                 <input
                                     type="email"
                                     value={formData.email}
                                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                                    className="w-full pl-10 pr-4 py-3 bg-slate-900/50 border border-slate-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-cyan-500"
-                                    placeholder="you@example.com"
+                                    className="w-full pl-12 pr-4 py-4 bg-slate-950/80 border border-slate-800 rounded-2xl text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500 transition-all text-base"
+                                    placeholder="Enter your email"
                                     required
                                 />
                             </div>
                         </div>
 
-                        <div>
-                            <label className="text-sm text-slate-400 block mb-1">Password</label>
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-bold text-slate-500 uppercase ml-1">Secure Password</label>
                             <div className="relative">
-                                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500" size={18} />
+                                <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-500" size={18} />
                                 <input
                                     type="password"
                                     value={formData.password}
                                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                                    className="w-full pl-10 pr-4 py-3 bg-slate-900/50 border border-slate-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                                    className="w-full pl-12 pr-4 py-4 bg-slate-950/80 border border-slate-800 rounded-2xl text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500 transition-all text-base"
                                     placeholder="••••••••"
                                     required
                                 />
@@ -106,8 +120,8 @@ export default function LoginPage() {
                         </div>
 
                         {error && (
-                            <div className="bg-red-900/30 border border-red-800 text-red-400 px-4 py-3 rounded-lg text-sm flex items-center gap-2">
-                                <AlertCircle size={16} />
+                            <div className="bg-red-900/20 border border-red-800/50 text-red-400 px-4 py-4 rounded-xl text-sm flex items-center gap-3 animate-shake text-center">
+                                <AlertCircle size={18} className="shrink-0" />
                                 {error}
                             </div>
                         )}
@@ -115,34 +129,34 @@ export default function LoginPage() {
                         <button
                             type="submit"
                             disabled={loading}
-                            className="w-full py-3 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-semibold rounded-lg transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                            className="w-full py-4 bg-cyan-600 hover:bg-cyan-500 active:scale-[0.98] text-white font-bold rounded-2xl transition-all disabled:opacity-50 shadow-lg shadow-cyan-950/20 flex items-center justify-center gap-3 text-lg mt-2"
                         >
                             {loading ? (
                                 <>
-                                    <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent"></div>
-                                    Signing In...
+                                    <div className="animate-spin rounded-full h-5 w-5 border-2 border-white/30 border-t-white"></div>
+                                    Verifying...
                                 </>
                             ) : (
                                 <>
-                                    <LogIn size={18} />
-                                    Sign In
+                                    <LogIn size={20} />
+                                    Sign In Now
                                 </>
                             )}
                         </button>
                     </form>
 
-                    <div className="mt-6 text-center text-slate-500 text-sm">
+                    <div className="mt-8 text-center text-slate-500 text-sm">
                         Don't have an account?{' '}
-                        <Link href="/register" className="text-cyan-400 hover:underline">
-                            Create Account
+                        <Link href="/register" className="text-cyan-400 font-bold hover:underline">
+                            Join Salaar Bank
                         </Link>
                     </div>
                 </div>
 
                 {/* Admin Link */}
-                <div className="mt-4 text-center">
-                    <Link href="/" className="text-slate-500 hover:text-slate-400 text-sm">
-                        ← Back to Dashboard
+                <div className="mt-6 text-center">
+                    <Link href="/" className="text-slate-600 hover:text-slate-400 text-sm transition-colors">
+                        ← Back to System Dashboard
                     </Link>
                 </div>
             </div>

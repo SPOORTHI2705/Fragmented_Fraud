@@ -9,6 +9,13 @@ ALTER TABLE accounts
 ADD COLUMN IF NOT EXISTS user_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
 ADD COLUMN IF NOT EXISTS is_frozen boolean DEFAULT false;
 
+-- Create role enum type
+DO $$ BEGIN
+    CREATE TYPE user_role AS ENUM ('ADMIN', 'EMPLOYEE', 'USER');
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
+
 -- Create profiles table  
 CREATE TABLE IF NOT EXISTS profiles (
   id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -16,6 +23,7 @@ CREATE TABLE IF NOT EXISTS profiles (
   email text,
   phone text,
   avatar_url text,
+  role user_role DEFAULT 'USER',
   created_at timestamp with time zone DEFAULT now(),
   updated_at timestamp with time zone DEFAULT now()
 );
@@ -38,11 +46,12 @@ BEGIN
   new_account_number := generate_account_number();
   
   -- Create profile
-  INSERT INTO public.profiles (id, full_name, email)
+  INSERT INTO public.profiles (id, full_name, email, role)
   VALUES (
     NEW.id,
     COALESCE(NEW.raw_user_meta_data->>'full_name', split_part(NEW.email, '@', 1)),
-    NEW.email
+    NEW.email,
+    COALESCE((NEW.raw_user_meta_data->>'role')::user_role, 'USER')
   );
   
   -- Create bank account with welcome bonus

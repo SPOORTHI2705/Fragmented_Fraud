@@ -7,7 +7,7 @@ import { InvestigatorChat } from "@/components/fraud/InvestigatorChat";
 import { TimelineReplay } from "@/components/fraud/TimelineReplay";
 import { getRealFraudData } from "@/app/actions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Activity, ShieldCheck, Users, Zap, TrendingUp, Cpu, Wifi, RefreshCw } from "lucide-react";
+import { Activity, ShieldCheck, Users, Zap, TrendingUp, Cpu, Wifi, RefreshCw, AlertCircle } from "lucide-react";
 
 export default function Home() {
   const [data, setData] = useState<any>({
@@ -106,8 +106,8 @@ export default function Home() {
       {/* Live Mode Toggle */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-xl font-bold text-slate-200">Investigator Dashboard</h2>
-          <p className="text-slate-500 text-sm">Real-time fraud monitoring • Supabase Connected</p>
+          <h2 className="text-xl font-bold text-slate-200">Forensic Investigation & Monitoring</h2>
+          <p className="text-slate-500 text-sm">Live Transaction Feed • Supabase Cloud Active</p>
         </div>
         <div className="flex items-center gap-3">
           <button
@@ -124,7 +124,54 @@ export default function Home() {
         </div>
       </div>
 
-      {/* Top Stats Row */}
+      {/* 3. Simple Dashboard Stats Hub */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <Card className="bg-slate-900/60 border-slate-800 hover:border-cyan-500/50 transition-all group overflow-hidden relative">
+          <div className="absolute top-0 right-0 w-24 h-24 bg-cyan-600/5 rounded-full blur-3xl -mr-10 -mt-10 group-hover:bg-cyan-600/10 transition-all"></div>
+          <CardContent className="p-6">
+            <div className="flex items-center gap-4">
+              <div className="p-3 bg-cyan-950/30 border border-cyan-800/50 rounded-xl text-cyan-400">
+                <ShieldCheck className="w-6 h-6" />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Total Transactions Checked</p>
+                <div className="text-3xl font-black text-slate-100">{data.statsExtended?.totalChecked || 0}</div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-slate-900/60 border-slate-800 hover:border-red-500/50 transition-all group overflow-hidden relative">
+          <div className="absolute top-0 right-0 w-24 h-24 bg-red-600/5 rounded-full blur-3xl -mr-10 -mt-10 group-hover:bg-red-600/10 transition-all"></div>
+          <CardContent className="p-6">
+            <div className="flex items-center gap-4">
+              <div className="p-3 bg-red-950/30 border border-red-800/50 rounded-xl text-red-400">
+                <AlertCircle className="w-6 h-6" size={24} />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Fraud Detected</p>
+                <div className="text-3xl font-black text-red-500">{data.statsExtended?.fraudDetected || 0}</div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-slate-900/60 border-slate-800 hover:border-emerald-500/50 transition-all group overflow-hidden relative">
+          <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-600/5 rounded-full blur-3xl -mr-10 -mt-10 group-hover:bg-emerald-600/10 transition-all"></div>
+          <CardContent className="p-6">
+            <div className="flex items-center gap-4">
+              <div className="p-3 bg-emerald-950/30 border border-emerald-800/50 rounded-xl text-emerald-400">
+                <Zap className="w-6 h-6" />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Safe Transactions</p>
+                <div className="text-3xl font-black text-emerald-500">{data.statsExtended?.safeTransactions || 0}</div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
         {[
           { label: 'Total Transactions', value: data.stats?.totalTransactions || 0, icon: Activity, color: 'text-cyan-500' },

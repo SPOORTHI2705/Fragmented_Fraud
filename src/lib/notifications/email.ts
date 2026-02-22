@@ -3,7 +3,12 @@
 import { Resend } from 'resend';
 import nodemailer from 'nodemailer';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Initialize Resend lazily only if the key is present
+const getResendClient = () => {
+    const key = process.env.RESEND_API_KEY;
+    if (!key || key === 'your_resend_key') return null;
+    return new Resend(key);
+};
 
 // ============================================
 // EMAIL TRANSPORTER CONFIG
@@ -40,9 +45,10 @@ async function sendEmail({ to, subject, html }: { to: string, subject: string, h
 
     // 2. RESEND (Reliable but Restricted on Free Tier)
     try {
-        if (process.env.RESEND_API_KEY?.startsWith('re_')) {
+        const resendClient = getResendClient();
+        if (resendClient) {
             console.log('📬 [EMAIL DEBUG] Attempting Resend for:', to);
-            const result = await resend.emails.send({
+            const result = await resendClient.emails.send({
                 from: 'Salaar Bank <onboarding@resend.dev>',
                 to,
                 subject,
